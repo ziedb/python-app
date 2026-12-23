@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mes tâches</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; }
+    form { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    input[type=text] { flex: 1; padding: .5rem; }
+    li { display: flex; align-items: center; gap: .5rem; padding: .25rem 0; }
+    li.faite span { text-decoration: line-through; color: #888; }
+    li span { flex: 1; }
+  </style>
+</head>
+<body>
+  <h1>Mes tâches</h1>
+  <form id="form">
+    <input type="text" id="titre" placeholder="Nouvelle tâche" required />
+    <button>Ajouter</button>
+  </form>
+  <ul id="liste"></ul>
+
+  <script>
+    const liste = document.getElementById('liste');
+
+    async function charger() {
+      const taches = await (await fetch('/api/taches')).json();
+      liste.innerHTML = '';
+      for (const t of taches) {
+        const li = document.createElement('li');
+        if (t.faite) li.className = 'faite';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = t.faite;
+        cb.onchange = async () => {
+          await fetch('/api/taches/' + t.id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ faite: cb.checked }),
+          });
+          charger();
+        };
+
+        const span = document.createElement('span');
+        span.textContent = t.titre;
+
+        const del = document.createElement('button');
+        del.textContent = '✕';
+        del.onclick = async () => {
+          await fetch('/api/taches/' + t.id, { method: 'DELETE' });
+          charger();
+        };
+
+        li.append(cb, span, del);
+        liste.append(li);
+      }
+    }
+
+    document.getElementById('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('titre');
+      await fetch('/api/taches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titre: input.value }),
+      });
+      input.value = '';
+      charger();
+    };
+
+    charger();
+  </script>
+</body>
+</html>
